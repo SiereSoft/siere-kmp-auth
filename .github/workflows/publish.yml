@@ -26,6 +26,10 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: test "v$(sed -n 's/^VERSION_NAME=//p' gradle.properties)" = "$RELEASE_TAG"
+      - name: Select Xcode 26.2
+        run: |
+          sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
+          xcodebuild -version
       - name: Publish Kotlin Multiplatform artifacts
         # Avoid concurrent JS and Wasm Yarn installs during lockfile generation.
         run: ./gradlew publish --no-configuration-cache --no-parallel

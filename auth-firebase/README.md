@@ -32,9 +32,10 @@ commonMain.dependencies {
 }
 ```
 
-The adapter uses the Siere-verified GitLive Firebase bridge
-`3.0.0-alpha01-siere.37da67e3`. Treat that bridge as pre-release until the required changes are
-available in a stable upstream GitLive release.
+The source build uses [GitLive Firebase Kotlin SDK 3.0.0](https://github.com/GitLiveApp/firebase-kotlin-sdk/releases/tag/v3.0.0)
+from Maven Central. On JVM it brings in GitLive Firebase Java SDK 0.8.6 transitively.
+Wasm continues to use Firebase JS bindings. The published Siere 0.2.1 artifacts above still
+depend on the earlier Siere builds. Keep GitHub Packages configured when using that release.
 
 ## Firebase console setup
 
@@ -113,14 +114,18 @@ GRADLE_PROJECT_PATH=:shared \
 
 Commit `KotlinMultiplatformLinkedPackage`, SwiftPM lockfiles, and the generated Xcode project
 changes. FirebaseAuth and FirebaseCore resolve through Swift Package Manager; no CocoaPods workspace
-is used. This integration is experimental, requires Kotlin 2.4 or newer, and is verified with Xcode
-26.2.
+is used. The source build requires Kotlin 2.4 or newer and Xcode 26.2 or newer (Swift 6.2.3)
+for Firebase iOS 13. The Kotlin SwiftPM integration is experimental.
 
 ## JVM desktop
 
 Initialize GitLive Firebase before constructing the provider. The repository's
 [`DesktopMain.kt`](../sample/src/jvmMain/kotlin/dev/siere/auth/sample/DesktopMain.kt) shows the full
 initialization, including a replaceable session store.
+
+When upgrading from the Siere bridge, retain the same Firebase app name and storage. The new
+SDK refreshes a stored session without a token issue time on first token access, so that first
+request needs network access.
 
 Email and anonymous operations work with `FirebaseAuthProvider()`. Google requires a Desktop OAuth
 client and uses the system browser, an ephemeral `127.0.0.1` callback, Authorization Code Flow, and

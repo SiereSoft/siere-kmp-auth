@@ -13,7 +13,9 @@ Sample applications must remain credential-free. Contributors provide their own 
 
 ## Development
 
-Use the included Gradle wrapper and JDK 17. Run the deterministic checks before requesting review:
+Use the included Gradle wrapper and JDK 17. Building the repository from source requires no
+GitHub Packages credentials. Publishing Siere artifacts still requires package write access.
+Run the deterministic checks before requesting review:
 
 ```shell
 ./gradlew :auth-core:allTests :auth-core:apiCheck \
@@ -29,7 +31,21 @@ python3 scripts/verify_no_secrets.py
 git diff --check
 ```
 
-Apple changes must use Swift Package Manager and the repository's Kotlin direct-integration workflow. Do not introduce CocoaPods.
+Use Xcode 26.2 or newer for Firebase iOS 13. Apple changes must use Swift Package Manager and
+the repository's Kotlin direct-integration workflow. Do not introduce CocoaPods.
+
+When changing GitLive versions, regenerate the sample linkage package and resolve the new
+Swift dependencies before running the locked Xcode build.
+
+```shell
+XCODEPROJ_PATH="$PWD/sample/iosApp/iosApp.xcodeproj" GRADLE_PROJECT_PATH=:sample \
+  ./gradlew :sample:integrateLinkagePackage
+./gradlew :auth-firebase:iosSimulatorArm64Test
+xcodebuild -resolvePackageDependencies -project sample/iosApp/iosApp.xcodeproj -scheme iOSApp
+```
+
+Commit the updated linkage package, remove obsolete generated subpackages and check both
+`.swiftpm-locks/default/swiftImport/Package.resolved` and the Xcode project's `Package.resolved`.
 
 ## Pull requests
 
