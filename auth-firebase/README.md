@@ -1,6 +1,6 @@
 # Firebase provider
 
-Use `auth-firebase` when Firebase Authentication owns the user account and session. Version `0.2.1`
+Use `auth-firebase` when Firebase Authentication owns the user account and session. Version `0.3.0`
 supports Android, iOS, JVM, JavaScript, and Wasm.
 
 [Back to the project overview](../README.md)
@@ -27,15 +27,15 @@ After adding the GitHub Packages repository from the [project installation guide
 
 ```kotlin
 commonMain.dependencies {
-    implementation("dev.siere.auth:auth-core:0.2.1")
-    implementation("dev.siere.auth:auth-firebase:0.2.1")
+    implementation("dev.siere.auth:auth-core:0.3.0")
+    implementation("dev.siere.auth:auth-firebase:0.3.0")
 }
 ```
 
-The source build uses [GitLive Firebase Kotlin SDK 3.0.0](https://github.com/GitLiveApp/firebase-kotlin-sdk/releases/tag/v3.0.0)
+Starting with `0.3.0`, `auth-firebase` uses the official
+[GitLive Firebase Kotlin SDK 3.0.0](https://github.com/GitLiveApp/firebase-kotlin-sdk/releases/tag/v3.0.0)
 from Maven Central. On JVM it brings in GitLive Firebase Java SDK 0.8.6 transitively.
-Wasm continues to use Firebase JS bindings. The published Siere 0.2.1 artifacts above still
-depend on the earlier Siere builds. Keep GitHub Packages configured when using that release.
+Wasm continues to use Firebase JS bindings. Keep GitHub Packages configured for the Siere modules.
 
 ## Firebase console setup
 
@@ -114,7 +114,7 @@ GRADLE_PROJECT_PATH=:shared \
 
 Commit `KotlinMultiplatformLinkedPackage`, SwiftPM lockfiles, and the generated Xcode project
 changes. FirebaseAuth and FirebaseCore resolve through Swift Package Manager; no CocoaPods workspace
-is used. The source build requires Kotlin 2.4 or newer and Xcode 26.2 or newer (Swift 6.2.3)
+is used. Version `0.3.0` requires Kotlin 2.4 or newer and Xcode 26.2 or newer (Swift 6.2.3)
 for Firebase iOS 13. The Kotlin SwiftPM integration is experimental.
 
 ## JVM desktop
