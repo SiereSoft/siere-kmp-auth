@@ -13,15 +13,15 @@ let package = Package(
     )
   ],
   dependencies: [
-    .package(path: "subpackages/dev_gitlive_firebase_auth_3_0_0_alpha01_siere_37da67e3"),
-    .package(path: "subpackages/dev_gitlive_firebase_app_3_0_0_alpha01")
+    .package(path: "subpackages/dev_gitlive_firebase_auth_3_0_0"),
+    .package(path: "subpackages/dev_gitlive_firebase_app_3_0_0")
   ],
   targets: [
     .target(
       name: "KotlinMultiplatformLinkedPackage",
       dependencies: [
-        .product(name: "dev_gitlive_firebase_auth_3_0_0_alpha01_siere_37da67e3", package: "dev_gitlive_firebase_auth_3_0_0_alpha01_siere_37da67e3"),
-        .product(name: "dev_gitlive_firebase_app_3_0_0_alpha01", package: "dev_gitlive_firebase_app_3_0_0_alpha01")
+        .product(name: "dev_gitlive_firebase_auth_3_0_0", package: "dev_gitlive_firebase_auth_3_0_0"),
+        .product(name: "dev_gitlive_firebase_app_3_0_0", package: "dev_gitlive_firebase_app_3_0_0")
       ]
     )
   ]
