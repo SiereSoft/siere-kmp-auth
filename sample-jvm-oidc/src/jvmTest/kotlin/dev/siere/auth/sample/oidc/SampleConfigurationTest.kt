@@ -1,6 +1,7 @@
 package dev.siere.auth.sample.oidc
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -107,43 +108,34 @@ class SampleConfigurationTest {
                 .single()
                 .jsonPrimitive.content,
         )
-        assertEquals(
-            "http://127.0.0.1:8081/oidc-callback.html",
-            jsClient
-                .getValue("redirectUris")
-                .jsonArray
-                .single()
-                .jsonPrimitive.content,
-        )
-        assertEquals(
-            "http://127.0.0.1:8081",
-            jsClient
-                .getValue("webOrigins")
-                .jsonArray
-                .single()
-                .jsonPrimitive.content,
-        )
-        assertEquals(
-            "http://127.0.0.1:8082/oidc-callback.html",
-            wasmClient
-                .getValue("redirectUris")
-                .jsonArray
-                .single()
-                .jsonPrimitive.content,
-        )
-        assertEquals(
-            "http://127.0.0.1:8082",
-            wasmClient
-                .getValue("webOrigins")
-                .jsonArray
-                .single()
-                .jsonPrimitive.content,
-        )
+        assertBrowserClient(jsClient, "http://127.0.0.1:8081")
+        assertBrowserClient(wasmClient, "http://127.0.0.1:8082")
         assertEquals("demo", user.getValue("username").jsonPrimitive.content)
         assertEquals("demo@example.invalid", user.getValue("email").jsonPrimitive.content)
     }
 
-    private fun assertPublicPkceClient(client: kotlinx.serialization.json.JsonObject) {
+    private fun assertBrowserClient(
+        client: JsonObject,
+        origin: String,
+    ) {
+        val redirect =
+            client
+                .getValue("redirectUris")
+                .jsonArray
+                .single()
+                .jsonPrimitive.content
+        assertEquals("$origin/oidc-callback.html", redirect)
+        assertEquals(
+            origin,
+            client
+                .getValue("webOrigins")
+                .jsonArray
+                .single()
+                .jsonPrimitive.content,
+        )
+    }
+
+    private fun assertPublicPkceClient(client: JsonObject) {
         assertEquals("true", client.getValue("publicClient").jsonPrimitive.content)
         assertEquals("true", client.getValue("standardFlowEnabled").jsonPrimitive.content)
         assertEquals("false", client.getValue("directAccessGrantsEnabled").jsonPrimitive.content)
