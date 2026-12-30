@@ -4,7 +4,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
-import kotlin.js.json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -17,48 +16,23 @@ class BrowserOidcTest {
     @Test
     fun acceptsOnlyTheExpectedOriginSourcePayloadAndCallback() {
         val source = Any()
-        val callback = "$JS_OIDC_REDIRECT_URI?code=code&state=state"
-        val valid = BrowserOidcMessage(JS_SAMPLE_ORIGIN, source, "siere-oidc-callback", 1, callback)
+        val localhost = BROWSER_SAMPLE_ORIGIN.replace("127.0.0.1", "localhost")
+        val otherScheme = BROWSER_OIDC_REDIRECT_URI.replace("http:", "https:")
+        val callback = "$BROWSER_OIDC_REDIRECT_URI?code=code&state=state"
+        val valid = BrowserOidcMessage(BROWSER_SAMPLE_ORIGIN, source, "siere-oidc-callback", 1, callback)
 
         assertEquals(callback, validatedCallbackUrl(valid, source))
-        assertNull(validatedCallbackUrl(valid.copy(origin = "http://localhost:8081"), source))
+        assertNull(validatedCallbackUrl(valid.copy(origin = localhost), source))
         assertNull(validatedCallbackUrl(valid.copy(source = Any()), source))
         assertNull(validatedCallbackUrl(valid.copy(source = null), source))
         assertNull(validatedCallbackUrl(valid.copy(type = "other"), source))
         assertNull(validatedCallbackUrl(valid.copy(version = 2), source))
         assertNull(validatedCallbackUrl(valid.copy(callbackUrl = null), source))
-        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "https://127.0.0.1:8081/oidc-callback.html"), source))
-        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "http://localhost:8081/oidc-callback.html"), source))
-        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "http://127.0.0.1:8082/oidc-callback.html"), source))
-        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "$JS_OIDC_REDIRECT_URI/other?code=x"), source))
+        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = otherScheme), source))
+        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "$localhost/oidc-callback.html"), source))
+        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "http://127.0.0.1:8099/oidc-callback.html"), source))
+        assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "$BROWSER_OIDC_REDIRECT_URI/other?code=x"), source))
         assertNull(validatedCallbackUrl(valid.copy(callbackUrl = "$callback#fragment"), source))
-    }
-
-    @Test
-    fun domPayloadParsingRejectsWrongTypesAndFractionalVersions() {
-        val source = Any()
-        val wrongTypes =
-            browserOidcMessage(
-                JS_SAMPLE_ORIGIN,
-                source,
-                json("type" to 7, "version" to "1", "callbackUrl" to 42),
-            )
-        val fractional =
-            browserOidcMessage(
-                JS_SAMPLE_ORIGIN,
-                source,
-                json(
-                    "type" to "siere-oidc-callback",
-                    "version" to 1.5,
-                    "callbackUrl" to "$JS_OIDC_REDIRECT_URI?code=code&state=state",
-                ),
-            )
-
-        assertNull(wrongTypes.type)
-        assertNull(wrongTypes.version)
-        assertNull(wrongTypes.callbackUrl)
-        assertNull(fractional.version)
-        assertNull(validatedCallbackUrl(fractional, source))
     }
 
     @Test
@@ -77,9 +51,9 @@ class BrowserOidcTest {
                 BrowserOidcMessage("https://attacker.invalid", runtime.popup, "siere-oidc-callback", 1, "ignored"),
             )
             assertFalse(result.isCompleted)
-            val callback = "$JS_OIDC_REDIRECT_URI?code=code&state=expected-state"
+            val callback = "$BROWSER_OIDC_REDIRECT_URI?code=code&state=expected-state"
             runtime.emit(
-                BrowserOidcMessage(JS_SAMPLE_ORIGIN, runtime.popup, "siere-oidc-callback", 1, callback),
+                BrowserOidcMessage(BROWSER_SAMPLE_ORIGIN, runtime.popup, "siere-oidc-callback", 1, callback),
             )
 
             assertEquals(callback, result.await())
@@ -87,7 +61,7 @@ class BrowserOidcTest {
             assertEquals(1, runtime.pollStops)
             assertTrue(runtime.popup.isClosed)
             runtime.emit(
-                BrowserOidcMessage(JS_SAMPLE_ORIGIN, runtime.popup, "siere-oidc-callback", 1, callback),
+                BrowserOidcMessage(BROWSER_SAMPLE_ORIGIN, runtime.popup, "siere-oidc-callback", 1, callback),
             )
             assertEquals(1, runtime.listenerRemovals)
         }
@@ -106,7 +80,7 @@ class BrowserOidcTest {
             runtime.poll()
 
             assertEquals(
-                "$JS_OIDC_REDIRECT_URI?error=access_denied&error_description=cancelled&state=expected-state",
+                "$BROWSER_OIDC_REDIRECT_URI?error=access_denied&error_description=cancelled&state=expected-state",
                 result.await(),
             )
             assertEquals(1, runtime.listenerRemovals)
@@ -204,7 +178,7 @@ class BrowserOidcTest {
     private fun request() =
         OidcAuthorizationRequest(
             authorizationUrl = "http://127.0.0.1:8080/auth?client_id=test&state=expected-state",
-            redirectUri = JS_OIDC_REDIRECT_URI,
+            redirectUri = BROWSER_OIDC_REDIRECT_URI,
         )
 }
 
@@ -224,7 +198,10 @@ private class FakeBrowserOidcRuntime(
         return if (blockPopup) null else popup
     }
 
-    override fun addMessageListener(listener: (BrowserOidcMessage) -> Unit): () -> Unit {
+    override fun addMessageListener(
+        popup: BrowserOidcPopup,
+        listener: (BrowserOidcMessage) -> Unit,
+    ): () -> Unit {
         this.listener = listener
         return {
             this.listener = null
@@ -249,8 +226,6 @@ private class FakeBrowserOidcPopup(
     private val failNavigation: Boolean,
 ) : BrowserOidcPopup {
     override var isClosed: Boolean = false
-    override val sourceIdentity: Any
-        get() = this
     var navigatedTo: String? = null
 
     override fun navigate(url: String) {

@@ -78,6 +78,7 @@ class SampleConfigurationTest {
                 }
         val jvmClient = clients.getValue("siere-jvm-oidc")
         val androidClient = clients.getValue("siere-android-oidc")
+        val wasmClient = clients.getValue("siere-wasm-oidc")
         val jsClient = clients.getValue("siere-js-oidc")
         val user =
             realm
@@ -89,6 +90,7 @@ class SampleConfigurationTest {
         assertPublicPkceClient(jvmClient)
         assertPublicPkceClient(androidClient)
         assertPublicPkceClient(jsClient)
+        assertPublicPkceClient(wasmClient)
         assertEquals(
             "http://127.0.0.1/callback",
             jvmClient
@@ -116,6 +118,22 @@ class SampleConfigurationTest {
         assertEquals(
             "http://127.0.0.1:8081",
             jsClient
+                .getValue("webOrigins")
+                .jsonArray
+                .single()
+                .jsonPrimitive.content,
+        )
+        assertEquals(
+            "http://127.0.0.1:8082/oidc-callback.html",
+            wasmClient
+                .getValue("redirectUris")
+                .jsonArray
+                .single()
+                .jsonPrimitive.content,
+        )
+        assertEquals(
+            "http://127.0.0.1:8082",
+            wasmClient
                 .getValue("webOrigins")
                 .jsonArray
                 .single()

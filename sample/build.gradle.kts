@@ -34,6 +34,11 @@ kotlin {
     }
 
     sourceSets {
+        listOf("js", "wasmJs").forEach { target ->
+            getByName("${target}Main").kotlin.srcDir("src/browserMain/kotlin")
+            getByName("${target}Test").kotlin.srcDir("src/browserTest/kotlin")
+        }
+
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)
