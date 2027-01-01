@@ -15,10 +15,13 @@ import kotlinx.browser.window
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    val oidcHost = BrowserOidcHost()
+    window.addEventListener("pagehide", browserListener { oidcHost.finish() })
     ComposeViewport(document.body!!) {
         SampleApp(
             buildList {
                 add(demoProviderOption())
+                add(localOidcProviderOption(oidcHost))
                 firebaseOptionsFromLocalStorage()?.let { options ->
                     add(
                         ProviderOption(

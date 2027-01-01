@@ -5,6 +5,32 @@ when local configuration is present, so the repository contains no external API 
 test accounts. The source-controlled `demo` account belongs only to the disposable local Keycloak
 fixture used by the OIDC samples.
 
+## Run OpenID Connect on Kotlin/Wasm
+
+The JS and Wasm apps share the popup lifecycle in `src/browserMain`. The Wasm adapter
+checks the JavaScript message fields before converting them to Kotlin values. Its public
+Keycloak client is `siere-wasm-oidc`, with the exact redirect URI
+`http://127.0.0.1:8082/oidc-callback.html` and web origin `http://127.0.0.1:8082`.
+
+From the repository root, recreate the disposable fixture if it predates the Wasm client.
+The server uses port 8080. Use a separate terminal for the static server.
+
+```shell
+./gradlew :sample-jvm-oidc:keycloakDown
+./gradlew :sample-jvm-oidc:keycloakUp
+./gradlew --no-parallel :sample:wasmJsBrowserDistribution
+python3 sample/serve-wasm.py
+```
+
+Open `http://127.0.0.1:8082` (use this exact host). Select **Local OIDC**, choose
+**Sign in with OpenID Connect**, and close the popup to check cancellation. Retry with
+`demo` / `demo-password`. Expect **Signed in as Siere Demo**, then **Fresh session ready**
+after **Get fresh session**. **Sign out** ends the local session. The Keycloak cookie can
+still allow a subsequent login without another password prompt.
+
+Stop the static server with Ctrl+C and run `./gradlew :sample-jvm-oidc:keycloakDown`.
+As with JS, use HTTPS outside this loopback demo and keep the client public.
+
 ## Run OpenID Connect on Kotlin/JS
 
 The Kotlin/JS app includes a credential-free **Local OIDC** option backed by the disposable

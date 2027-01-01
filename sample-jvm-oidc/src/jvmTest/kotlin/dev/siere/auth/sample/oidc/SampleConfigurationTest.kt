@@ -1,6 +1,7 @@
 package dev.siere.auth.sample.oidc
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -78,6 +79,7 @@ class SampleConfigurationTest {
                 }
         val jvmClient = clients.getValue("siere-jvm-oidc")
         val androidClient = clients.getValue("siere-android-oidc")
+        val wasmClient = clients.getValue("siere-wasm-oidc")
         val jsClient = clients.getValue("siere-js-oidc")
         val user =
             realm
@@ -89,6 +91,7 @@ class SampleConfigurationTest {
         assertPublicPkceClient(jvmClient)
         assertPublicPkceClient(androidClient)
         assertPublicPkceClient(jsClient)
+        assertPublicPkceClient(wasmClient)
         assertEquals(
             "http://127.0.0.1/callback",
             jvmClient
@@ -105,27 +108,34 @@ class SampleConfigurationTest {
                 .single()
                 .jsonPrimitive.content,
         )
-        assertEquals(
-            "http://127.0.0.1:8081/oidc-callback.html",
-            jsClient
+        assertBrowserClient(jsClient, "http://127.0.0.1:8081")
+        assertBrowserClient(wasmClient, "http://127.0.0.1:8082")
+        assertEquals("demo", user.getValue("username").jsonPrimitive.content)
+        assertEquals("demo@example.invalid", user.getValue("email").jsonPrimitive.content)
+    }
+
+    private fun assertBrowserClient(
+        client: JsonObject,
+        origin: String,
+    ) {
+        val redirect =
+            client
                 .getValue("redirectUris")
                 .jsonArray
                 .single()
-                .jsonPrimitive.content,
-        )
+                .jsonPrimitive.content
+        assertEquals("$origin/oidc-callback.html", redirect)
         assertEquals(
-            "http://127.0.0.1:8081",
-            jsClient
+            origin,
+            client
                 .getValue("webOrigins")
                 .jsonArray
                 .single()
                 .jsonPrimitive.content,
         )
-        assertEquals("demo", user.getValue("username").jsonPrimitive.content)
-        assertEquals("demo@example.invalid", user.getValue("email").jsonPrimitive.content)
     }
 
-    private fun assertPublicPkceClient(client: kotlinx.serialization.json.JsonObject) {
+    private fun assertPublicPkceClient(client: JsonObject) {
         assertEquals("true", client.getValue("publicClient").jsonPrimitive.content)
         assertEquals("true", client.getValue("standardFlowEnabled").jsonPrimitive.content)
         assertEquals("false", client.getValue("directAccessGrantsEnabled").jsonPrimitive.content)
